@@ -1,0 +1,25 @@
+## Build & IDE outputs
+[Bb]in/
+[Oo]bj/
+[Ll]og/
+[Ll]ogs/
+[Tt]est[Rr]esults/
+.vs/
+.idea/
+.vscode/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.slnx.user
+
+## Local runtime storage & secrets
+storage/
+App_Data/
+appsettings.Local.json
+*.db
+*.sqlite
+
+## OS files
+Thumbs.db
+.DS_Store

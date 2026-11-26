@@ -1,0 +1,80 @@
+using GarageLogiq.Application.Abstractions.Data;
+using GarageLogiq.Application.Abstractions.Messaging;
+using GarageLogiq.Infrastructure.Configuration;
+using GarageLogiq.Infrastructure.Messaging;
+using GarageLogiq.Infrastructure.Persistence;
+using GarageLogiq.Infrastructure.Persistence.Interceptors;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
+
+namespace GarageLogiq.Infrastructure;
+
+/// <summary>
+/// Provides dependency injection registration methods for Infrastructure layer services,
+/// including PostgreSQL persistence, EF Core interceptors, domain event dispatching, and health checks.
+/// </summary>
+public static class DependencyInjection
+{
+    private const string DatabaseConnectionStringName = "Database";
+
+    /// <summary>
+    /// Registers Infrastructure services and configures EF Core with PostgreSQL and <c>snake_case</c> naming.
+    /// </summary>
+    /// <param name="services">The service collection to configure.</param>
+    /// <param name="configuration">The application configuration root.</param>
+    /// <returns>The configured <see cref="IServiceCollection"/>.</returns>
+    public static IServiceCollection AddInfrastructure(
+        this IServiceCollection services,
+        IConfiguration configuration)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(configuration);
+
+        services.TryAddSingleton(TimeProvider.System);
+
+        services.AddOptions<DatabaseOptions>()
+            .Bind(configuration.GetSection(DatabaseOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+
+        services.AddScoped<IDomainEventDispatcher, DomainEventDispatcher>();
+        services.AddScoped<AuditableEntityInterceptor>();
+        services.AddScoped<DomainEventsInterceptor>();
+
+        services.AddDbContext<ApplicationDbContext>((sp, options) =>
+        {
+            string connectionString = sp.GetRequiredService<IConfiguration>()
+                .GetConnectionString(DatabaseConnectionStringName)
+                ?? throw new InvalidOperationException(
+                    $"Connection string '{DatabaseConnectionStringName}' is not configured.");
+
+            DatabaseOptions dbOptions = sp.GetRequiredService<IOptions<DatabaseOptions>>().Value;
+
+            options.UseNpgsql(connectionString, npgsql =>
+            {
+                npgsql.MigrationsAssembly(typeof(ApplicationDbContext).Assembly.FullName);
+                npgsql.CommandTimeout(dbOptions.CommandTimeoutSeconds);
+            });
+
+            options.UseSnakeCaseNamingConvention();
+            options.EnableSensitiveDataLogging(dbOptions.EnableSensitiveDataLogging);
+            options.AddInterceptors(
+                sp.GetRequiredService<AuditableEntityInterceptor>(),
+                sp.GetRequiredService<DomainEventsInterceptor>());
+        });
+
+        services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<ApplicationDbContext>());
+
+        services.AddHealthChecks()
+            .AddNpgSql(
+                sp => sp.GetRequiredService<IConfiguration>().GetConnectionString(DatabaseConnectionStringName)
+                      ?? string.Empty,
+                name: "postgresql",
+                tags: ["ready"]);
+
+        return services;
+    }
+}

@@ -1,0 +1,24 @@
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path=".editorconfig" />
+    <File Path=".gitignore" />
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Packages.props" />
+    <File Path="global.json" />
+  </Folder>
+  <Folder Name="/docs/">
+    <File Path="docs/architecture_and_roadmap.md" />
+    <File Path="docs/use_case_diagram.md" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/GarageLogiq.Domain/GarageLogiq.Domain.csproj" />
+    <Project Path="src/GarageLogiq.Application/GarageLogiq.Application.csproj" />
+    <Project Path="src/GarageLogiq.Infrastructure/GarageLogiq.Infrastructure.csproj" />
+    <Project Path="src/GarageLogiq.Api/GarageLogiq.Api.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/GarageLogiq.ArchitectureTests/GarageLogiq.ArchitectureTests.csproj" />
+    <Project Path="tests/GarageLogiq.UnitTests/GarageLogiq.UnitTests.csproj" />
+    <Project Path="tests/GarageLogiq.IntegrationTests/GarageLogiq.IntegrationTests.csproj" />
+  </Folder>
+</Solution>

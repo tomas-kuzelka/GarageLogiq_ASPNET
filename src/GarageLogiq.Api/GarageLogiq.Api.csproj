@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <RootNamespace>GarageLogiq.Api</RootNamespace>
+    <UserSecretsId>garagelogiq-api-8f3c4a2e-9b1d-4e7a-a6c5-2d8f1b0e9c3a</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\GarageLogiq.Application\GarageLogiq.Application.csproj" />
+    <ProjectReference Include="..\GarageLogiq.Infrastructure\GarageLogiq.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    <PackageReference Include="Scalar.AspNetCore" />
+    <PackageReference Include="Serilog.AspNetCore" />
+  </ItemGroup>
+</Project>
