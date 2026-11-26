@@ -1,5 +1,6 @@
 using GarageLogiq.Domain.Abstractions;
 using GarageLogiq.Domain.Common;
+using GarageLogiq.Domain.Fuelings;
 
 namespace GarageLogiq.Domain.Vehicles;
 
@@ -260,6 +261,29 @@ public sealed class Vehicle : AggregateRoot<Guid>
             CurrentOdometer = recordedOdometer;
         }
     }
+
+    /// <summary>
+    /// Recomputes <see cref="CurrentOdometer"/> after editing or deleting an operational record so typos can be corrected cleanly.
+    /// </summary>
+    /// <param name="highestOperationalOdometer">The highest odometer across all remaining fueling and maintenance records, if any.</param>
+    public void SyncOdometerFromHistory(Odometer? highestOperationalOdometer)
+    {
+        Odometer floor = InitialOdometer;
+        if (highestOperationalOdometer.HasValue && highestOperationalOdometer.Value > floor)
+        {
+            floor = highestOperationalOdometer.Value;
+        }
+
+        CurrentOdometer = floor;
+    }
+
+    /// <summary>
+    /// Raises <see cref="FuelingRecordDeletedDomainEvent"/> on the aggregate root when a child fueling record is deleted.
+    /// </summary>
+    /// <param name="fuelingRecordId">The deleted fueling record identifier.</param>
+    /// <param name="occurredOnUtc">The UTC timestamp of deletion.</param>
+    public void NotifyFuelingRecordDeleted(Guid fuelingRecordId, DateTimeOffset occurredOnUtc) =>
+        RaiseDomainEvent(new FuelingRecordDeletedDomainEvent(fuelingRecordId, Id, occurredOnUtc));
 
     /// <summary>
     /// Determines whether the specified <paramref name="fuelType"/> is supported by this vehicle's primary or secondary powertrain.
