@@ -52,3 +52,10 @@ dotnet_naming_style.prefix_interface_with_i.capitalization = pascal_case
 dotnet_diagnostic.CA1716.severity = none
 dotnet_diagnostic.CA1711.severity = none
 
+[**/Persistence/Migrations/*.cs]
+# EF Core CLI-generated migration files
+generated_code = true
+dotnet_diagnostic.CS1591.severity = none
+dotnet_diagnostic.CA1861.severity = none
+
+

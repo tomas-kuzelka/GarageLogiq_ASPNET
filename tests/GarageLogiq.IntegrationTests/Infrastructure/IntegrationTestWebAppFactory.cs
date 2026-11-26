@@ -1,14 +1,55 @@
+using System.Collections.Concurrent;
 using System.Data.Common;
+using GarageLogiq.Application.Abstractions.Notifications;
 using GarageLogiq.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Npgsql;
 using Respawn;
 using Xunit;
 
 namespace GarageLogiq.IntegrationTests.Infrastructure;
+
+public sealed class CapturingEmailSender : IEmailSender
+{
+    private readonly ConcurrentDictionary<string, string> _confirmationTokens = new(StringComparer.OrdinalIgnoreCase);
+    private readonly ConcurrentDictionary<string, string> _passwordResetTokens = new(StringComparer.OrdinalIgnoreCase);
+
+    public Task SendEmailConfirmationAsync(
+        string recipientEmail,
+        string fullName,
+        string rawToken,
+        CancellationToken cancellationToken = default)
+    {
+        _confirmationTokens[recipientEmail] = rawToken;
+        return Task.CompletedTask;
+    }
+
+    public Task SendPasswordResetAsync(
+        string recipientEmail,
+        string fullName,
+        string rawToken,
+        CancellationToken cancellationToken = default)
+    {
+        _passwordResetTokens[recipientEmail] = rawToken;
+        return Task.CompletedTask;
+    }
+
+    public string? GetLatestConfirmationToken(string email) =>
+        _confirmationTokens.TryGetValue(email, out string? token) ? token : null;
+
+    public string? GetLatestPasswordResetToken(string email) =>
+        _passwordResetTokens.TryGetValue(email, out string? token) ? token : null;
+
+    public void Clear()
+    {
+        _confirmationTokens.Clear();
+        _passwordResetTokens.Clear();
+    }
+}
 
 public sealed class IntegrationTestWebAppFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
@@ -20,8 +61,13 @@ public sealed class IntegrationTestWebAppFactory : WebApplicationFactory<Program
     private const string TestConnectionString =
         $"Host=localhost;Port=5432;Database={TestDatabaseName};Username=postgres;Password=admin";
 
+    private const string TestJwtSigningKey =
+        "integration-test-jwt-hmac-sha256-secret-key-minimum-32-chars-2026!";
+
     private DbConnection? _dbConnection;
     private Respawner? _respawner;
+
+    public CapturingEmailSender EmailSender { get; } = new();
 
     public async Task InitializeAsync()
     {
@@ -30,14 +76,7 @@ public sealed class IntegrationTestWebAppFactory : WebApplicationFactory<Program
         using IServiceScope scope = Services.CreateScope();
         ApplicationDbContext dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
 
-        if ((await dbContext.Database.GetPendingMigrationsAsync()).Any())
-        {
-            await dbContext.Database.MigrateAsync();
-        }
-        else
-        {
-            await dbContext.Database.EnsureCreatedAsync();
-        }
+        await dbContext.Database.MigrateAsync();
 
         _dbConnection = new NpgsqlConnection(TestConnectionString);
         await _dbConnection.OpenAsync();
@@ -46,6 +85,8 @@ public sealed class IntegrationTestWebAppFactory : WebApplicationFactory<Program
 
     public async Task ResetDatabaseAsync()
     {
+        EmailSender.Clear();
+
         if (_dbConnection is null)
         {
             return;
@@ -78,6 +119,14 @@ public sealed class IntegrationTestWebAppFactory : WebApplicationFactory<Program
         builder.UseSetting("ConnectionStrings:Database", TestConnectionString);
         builder.UseSetting("Database:ApplyMigrationsOnStartup", "false");
         builder.UseSetting("Database:SeedDevelopmentData", "false");
+        builder.UseSetting("Auth:JwtSigningKey", TestJwtSigningKey);
+        builder.UseSetting("RateLimiting:AuthPermitLimitPerMinute", "1000");
+
+        builder.ConfigureServices(services =>
+        {
+            services.RemoveAll<IEmailSender>();
+            services.AddSingleton<IEmailSender>(EmailSender);
+        });
     }
 
     private static async Task EnsureTestDatabaseExistsAsync()
@@ -118,7 +167,6 @@ public sealed class IntegrationTestWebAppFactory : WebApplicationFactory<Program
         }
         catch (InvalidOperationException)
         {
-            // Expected prior to Phase 3 when the public schema does not contain user tables yet.
             _respawner = null;
         }
     }

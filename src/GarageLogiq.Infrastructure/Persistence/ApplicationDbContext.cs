@@ -1,4 +1,5 @@
 using GarageLogiq.Application.Abstractions.Data;
+using GarageLogiq.Domain.Users;
 using Microsoft.EntityFrameworkCore;
 
 namespace GarageLogiq.Infrastructure.Persistence;
@@ -9,6 +10,15 @@ namespace GarageLogiq.Infrastructure.Persistence;
 public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
     : DbContext(options), IUnitOfWork
 {
+    /// <summary>Gets the users set.</summary>
+    public DbSet<User> Users => Set<User>();
+
+    /// <summary>Gets the refresh tokens set.</summary>
+    public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+
+    /// <summary>Gets the single-use user action tokens set.</summary>
+    public DbSet<UserActionToken> UserActionTokens => Set<UserActionToken>();
+
     /// <inheritdoc />
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

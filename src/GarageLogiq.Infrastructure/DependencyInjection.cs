@@ -1,9 +1,15 @@
+using GarageLogiq.Application.Abstractions.Authentication;
 using GarageLogiq.Application.Abstractions.Data;
 using GarageLogiq.Application.Abstractions.Messaging;
+using GarageLogiq.Application.Abstractions.Notifications;
+using GarageLogiq.Application.Abstractions.Repositories;
+using GarageLogiq.Infrastructure.Authentication;
 using GarageLogiq.Infrastructure.Configuration;
 using GarageLogiq.Infrastructure.Messaging;
+using GarageLogiq.Infrastructure.Notifications;
 using GarageLogiq.Infrastructure.Persistence;
 using GarageLogiq.Infrastructure.Persistence.Interceptors;
+using GarageLogiq.Infrastructure.Persistence.Repositories;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -14,7 +20,7 @@ namespace GarageLogiq.Infrastructure;
 
 /// <summary>
 /// Provides dependency injection registration methods for Infrastructure layer services,
-/// including PostgreSQL persistence, EF Core interceptors, domain event dispatching, and health checks.
+/// including PostgreSQL persistence, authentication cryptography, email dispatching, and health checks.
 /// </summary>
 public static class DependencyInjection
 {
@@ -39,6 +45,16 @@ public static class DependencyInjection
             .Bind(configuration.GetSection(DatabaseOptions.SectionName))
             .ValidateDataAnnotations()
             .ValidateOnStart();
+
+        services.AddOptions<AuthOptions>()
+            .Bind(configuration.GetSection(AuthOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+
+        services.AddSingleton<IAuthPolicySettings, AuthPolicySettingsAdapter>();
+        services.AddSingleton<IPasswordHasher, PasswordHasher>();
+        services.AddSingleton<ITokenProvider, TokenProvider>();
+        services.AddScoped<IEmailSender, DevelopmentLogEmailSender>();
 
         services.AddScoped<IDomainEventDispatcher, DomainEventDispatcher>();
         services.AddScoped<AuditableEntityInterceptor>();
@@ -67,6 +83,7 @@ public static class DependencyInjection
         });
 
         services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<ApplicationDbContext>());
+        services.AddScoped<IUserRepository, UserRepository>();
 
         services.AddHealthChecks()
             .AddNpgSql(

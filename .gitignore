@@ -1,25 +1,103 @@
-## Build & IDE outputs
+# ============================================================================
+# GarageLogiq - Git Ignore Rules (.NET 10 / Visual Studio / Rider / VS Code)
+# ============================================================================
+
+## Build & Compiler Outputs
 [Bb]in/
 [Oo]bj/
-[Ll]og/
-[Ll]ogs/
-[Tt]est[Rr]esults/
+[Oo]ut/
+[Aa]rtifacts/
+[Pp]ublish/
+*.binlog
+*.msbuildlog
+
+## Visual Studio & MSBuild User Files
 .vs/
-.idea/
-.vscode/
-*.user
+*.rsuser
 *.suo
+*.user
 *.userosscache
 *.sln.docstates
 *.slnx.user
+*.userprefs
+launchSettings.local.json
 
-## Local runtime storage & secrets
-storage/
-App_Data/
+## JetBrains Rider
+.idea/
+*.sln.iml
+*.DotSettings.user
+
+## VS Code & Local AI/Editor State
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+*.code-workspace
+.cursor/
+.claude/
+.gemini/
+
+## Test Results, Code Coverage & Profiling
+[Tt]est[Rr]esults/
+[Cc]overage/
+[Cc]overage[Rr]eport/
+coverage*.json
+coverage*.xml
+coverage*.info
+*.coverage
+*.coveragexml
+*.trx
+BenchmarkDotNet.Artifacts/
+
+## NuGet & Packaging
+*.nupkg
+*.snupkg
+project.lock.json
+project.fragment.lock.json
+
+## Secrets, Certificates & Local Configuration (NEVER COMMIT)
+.env
+.env.*
+!.env.example
 appsettings.Local.json
-*.db
-*.sqlite
+appsettings.*.local.json
+secrets.json
+*.pfx
+*.pem
+*.key
+*.crt
+*.p12
 
-## OS files
+## Application Runtime Storage, Uploaded Attachments & Logs
+[Ll]og/
+[Ll]ogs/
+*.log
+storage/
+uploads/
+attachments/
+App_Data/
+[Tt]emp/
+[Tt]mp/
+
+## Local Databases & Backups
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+*.bak
+*.dump
+*.sql.gz
+
+## Operating System Files
 Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+ehthumbs_vista.db
+Desktop.ini
+$RECYCLE.BIN/
 .DS_Store
+.AppleDouble
+.LSOverride
+*~
