@@ -177,6 +177,110 @@ namespace GarageLogiq.Infrastructure.Persistence.Migrations
                     b.ToTable("user_action_tokens", (string)null);
                 });
 
+            modelBuilder.Entity("GarageLogiq.Domain.Vehicles.Vehicle", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("BaseCurrency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)")
+                        .HasColumnName("base_currency");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<int>("CurrentOdometer")
+                        .HasColumnType("integer")
+                        .HasColumnName("current_odometer_km");
+
+                    b.Property<int>("InitialOdometer")
+                        .HasColumnType("integer")
+                        .HasColumnName("initial_odometer_km");
+
+                    b.Property<bool>("IsArchived")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_archived");
+
+                    b.Property<string>("LicensePlate")
+                        .HasMaxLength(15)
+                        .HasColumnType("character varying(15)")
+                        .HasColumnName("license_plate");
+
+                    b.Property<string>("Make")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("make");
+
+                    b.Property<int>("ManufactureYear")
+                        .HasColumnType("integer")
+                        .HasColumnName("manufacture_year");
+
+                    b.Property<string>("Model")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("model");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("notes");
+
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("owner_id");
+
+                    b.Property<string>("PrimaryFuelType")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("primary_fuel_type");
+
+                    b.Property<string>("SecondaryFuelType")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("secondary_fuel_type");
+
+                    b.Property<DateTimeOffset?>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at_utc");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<string>("Vin")
+                        .HasMaxLength(17)
+                        .HasColumnType("character varying(17)")
+                        .HasColumnName("vin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_vehicles");
+
+                    b.HasIndex("OwnerId", "IsArchived")
+                        .HasDatabaseName("ix_vehicles_owner_id_is_archived");
+
+                    b.HasIndex("OwnerId", "Vin")
+                        .IsUnique()
+                        .HasDatabaseName("ix_vehicles_owner_id_vin")
+                        .HasFilter("vin IS NOT NULL");
+
+                    b.ToTable("vehicles", (string)null);
+                });
+
             modelBuilder.Entity("GarageLogiq.Domain.Users.RefreshToken", b =>
                 {
                     b.HasOne("GarageLogiq.Domain.Users.User", null)
@@ -195,6 +299,16 @@ namespace GarageLogiq.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_user_action_tokens_users_user_id");
+                });
+
+            modelBuilder.Entity("GarageLogiq.Domain.Vehicles.Vehicle", b =>
+                {
+                    b.HasOne("GarageLogiq.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_vehicles_users_owner_id");
                 });
 #pragma warning restore 612, 618
         }

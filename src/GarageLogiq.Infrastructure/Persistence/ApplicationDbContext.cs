@@ -1,5 +1,6 @@
 using GarageLogiq.Application.Abstractions.Data;
 using GarageLogiq.Domain.Users;
+using GarageLogiq.Domain.Vehicles;
 using Microsoft.EntityFrameworkCore;
 
 namespace GarageLogiq.Infrastructure.Persistence;
@@ -18,6 +19,9 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
 
     /// <summary>Gets the single-use user action tokens set.</summary>
     public DbSet<UserActionToken> UserActionTokens => Set<UserActionToken>();
+
+    /// <summary>Gets the vehicles set.</summary>
+    public DbSet<Vehicle> Vehicles => Set<Vehicle>();
 
     /// <inheritdoc />
     protected override void OnModelCreating(ModelBuilder modelBuilder)

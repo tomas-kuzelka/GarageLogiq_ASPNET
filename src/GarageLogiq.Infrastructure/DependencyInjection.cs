@@ -1,9 +1,11 @@
 using GarageLogiq.Application.Abstractions.Authentication;
+using GarageLogiq.Application.Abstractions.Authorization;
 using GarageLogiq.Application.Abstractions.Data;
 using GarageLogiq.Application.Abstractions.Messaging;
 using GarageLogiq.Application.Abstractions.Notifications;
 using GarageLogiq.Application.Abstractions.Repositories;
 using GarageLogiq.Infrastructure.Authentication;
+using GarageLogiq.Infrastructure.Authorization;
 using GarageLogiq.Infrastructure.Configuration;
 using GarageLogiq.Infrastructure.Messaging;
 using GarageLogiq.Infrastructure.Notifications;
@@ -84,6 +86,8 @@ public static class DependencyInjection
 
         services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<ApplicationDbContext>());
         services.AddScoped<IUserRepository, UserRepository>();
+        services.AddScoped<IVehicleRepository, VehicleRepository>();
+        services.AddScoped<IVehicleAccessService, VehicleAccessService>();
 
         services.AddHealthChecks()
             .AddNpgSql(
