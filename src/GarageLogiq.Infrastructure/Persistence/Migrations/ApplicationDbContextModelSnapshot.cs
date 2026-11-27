@@ -133,6 +133,136 @@ namespace GarageLogiq.Infrastructure.Persistence.Migrations
                     b.ToTable("fueling_records", (string)null);
                 });
 
+            modelBuilder.Entity("GarageLogiq.Domain.Maintenance.MaintenanceItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("MaintenanceRecordId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("maintenance_record_id");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("name");
+
+                    b.Property<decimal>("OriginalAmount")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("original_amount");
+
+                    b.Property<string>("PartNumber")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("part_number");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("sort_order");
+
+                    b.HasKey("Id")
+                        .HasName("pk_maintenance_items");
+
+                    b.HasIndex("MaintenanceRecordId", "SortOrder")
+                        .HasDatabaseName("ix_maintenance_items_maintenance_record_id_sort_order");
+
+                    b.ToTable("maintenance_items", (string)null);
+                });
+
+            modelBuilder.Entity("GarageLogiq.Domain.Maintenance.MaintenanceRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("category");
+
+                    b.Property<Guid?>("CompletedReminderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("completed_reminder_id");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("notes");
+
+                    b.Property<int>("Odometer")
+                        .HasColumnType("integer")
+                        .HasColumnName("odometer_km");
+
+                    b.Property<DateOnly>("PerformedOn")
+                        .HasColumnType("date")
+                        .HasColumnName("performed_on");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("title");
+
+                    b.Property<DateTimeOffset?>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at_utc");
+
+                    b.Property<Guid>("VehicleId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("vehicle_id");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<string>("WorkshopName")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("workshop_name");
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Cost", "GarageLogiq.Domain.Maintenance.MaintenanceRecord.Cost#CostEntry", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<decimal>("BaseAmount")
+                                .HasPrecision(12, 2)
+                                .HasColumnType("numeric(12,2)")
+                                .HasColumnName("base_amount");
+
+                            b1.Property<decimal>("OriginalAmount")
+                                .HasPrecision(12, 2)
+                                .HasColumnType("numeric(12,2)")
+                                .HasColumnName("original_amount");
+
+                            b1.Property<string>("OriginalCurrency")
+                                .IsRequired()
+                                .HasMaxLength(3)
+                                .HasColumnType("character varying(3)")
+                                .HasColumnName("original_currency");
+                        });
+
+                    b.HasKey("Id")
+                        .HasName("pk_maintenance_records");
+
+                    b.HasIndex("VehicleId", "Category")
+                        .HasDatabaseName("ix_maintenance_records_vehicle_id_category");
+
+                    b.HasIndex("VehicleId", "PerformedOn")
+                        .HasDatabaseName("ix_maintenance_records_vehicle_id_performed_on");
+
+                    b.ToTable("maintenance_records", (string)null);
+                });
+
             modelBuilder.Entity("GarageLogiq.Domain.Users.RefreshToken", b =>
                 {
                     b.Property<Guid>("Id")
@@ -402,6 +532,26 @@ namespace GarageLogiq.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_fueling_records_vehicles_vehicle_id");
                 });
 
+            modelBuilder.Entity("GarageLogiq.Domain.Maintenance.MaintenanceItem", b =>
+                {
+                    b.HasOne("GarageLogiq.Domain.Maintenance.MaintenanceRecord", null)
+                        .WithMany("Items")
+                        .HasForeignKey("MaintenanceRecordId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_maintenance_items_maintenance_records_maintenance_record_id");
+                });
+
+            modelBuilder.Entity("GarageLogiq.Domain.Maintenance.MaintenanceRecord", b =>
+                {
+                    b.HasOne("GarageLogiq.Domain.Vehicles.Vehicle", null)
+                        .WithMany()
+                        .HasForeignKey("VehicleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_maintenance_records_vehicles_vehicle_id");
+                });
+
             modelBuilder.Entity("GarageLogiq.Domain.Users.RefreshToken", b =>
                 {
                     b.HasOne("GarageLogiq.Domain.Users.User", null)
@@ -430,6 +580,11 @@ namespace GarageLogiq.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_vehicles_users_owner_id");
+                });
+
+            modelBuilder.Entity("GarageLogiq.Domain.Maintenance.MaintenanceRecord", b =>
+                {
+                    b.Navigation("Items");
                 });
 #pragma warning restore 612, 618
         }

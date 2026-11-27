@@ -3,6 +3,7 @@ using GarageLogiq.Application.Abstractions.Repositories;
 using GarageLogiq.Application.Common.Pagination;
 using GarageLogiq.Application.Features.Fuelings;
 using GarageLogiq.Domain.Fuelings;
+using GarageLogiq.Domain.Maintenance;
 using GarageLogiq.Domain.Vehicles;
 using Microsoft.EntityFrameworkCore;
 
@@ -103,19 +104,37 @@ internal sealed class OdometerTimelineService(ApplicationDbContext dbContext) : 
             query = query.Where(f => f.Id != excludeFuelingId.Value);
         }
 
-        FuelingRecord? lowerRecord = await query
+        FuelingRecord? lowerFueling = await query
             .Where(f => f.FueledAtUtc < candidateUtc)
             .OrderByDescending(f => f.FueledAtUtc)
             .ThenByDescending(f => f.Odometer)
             .FirstOrDefaultAsync(cancellationToken);
 
-        FuelingRecord? upperRecord = await query
+        FuelingRecord? upperFueling = await query
             .Where(f => f.FueledAtUtc > candidateUtc)
             .OrderBy(f => f.FueledAtUtc)
             .ThenBy(f => f.Odometer)
             .FirstOrDefaultAsync(cancellationToken);
 
-        return new OdometerTimelineBounds(lowerRecord?.Odometer, upperRecord?.Odometer);
+        DateOnly candidateDate = DateOnly.FromDateTime(candidateUtc.UtcDateTime);
+
+        MaintenanceRecord? lowerMaintenance = await dbContext.MaintenanceRecords
+            .AsNoTracking()
+            .Where(m => m.VehicleId == vehicleId && m.PerformedOn < candidateDate)
+            .OrderByDescending(m => m.PerformedOn)
+            .ThenByDescending(m => m.Odometer)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        MaintenanceRecord? upperMaintenance = await dbContext.MaintenanceRecords
+            .AsNoTracking()
+            .Where(m => m.VehicleId == vehicleId && m.PerformedOn > candidateDate)
+            .OrderBy(m => m.PerformedOn)
+            .ThenBy(m => m.Odometer)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        return new OdometerTimelineBounds(
+            MaxOdometer(lowerFueling?.Odometer, lowerMaintenance?.Odometer),
+            MinOdometer(upperFueling?.Odometer, upperMaintenance?.Odometer));
     }
 
     public async Task<OdometerTimelineBounds> GetBoundsForDateAsync(
@@ -127,21 +146,44 @@ internal sealed class OdometerTimelineService(ApplicationDbContext dbContext) : 
         DateTimeOffset startOfDayUtc = new(candidateDate.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
         DateTimeOffset endOfDayUtc = new(candidateDate.AddDays(1).ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
 
-        FuelingRecord? lowerRecord = await dbContext.FuelingRecords
+        FuelingRecord? lowerFueling = await dbContext.FuelingRecords
             .AsNoTracking()
             .Where(f => f.VehicleId == vehicleId && f.FueledAtUtc < startOfDayUtc)
             .OrderByDescending(f => f.FueledAtUtc)
             .ThenByDescending(f => f.Odometer)
             .FirstOrDefaultAsync(cancellationToken);
 
-        FuelingRecord? upperRecord = await dbContext.FuelingRecords
+        FuelingRecord? upperFueling = await dbContext.FuelingRecords
             .AsNoTracking()
             .Where(f => f.VehicleId == vehicleId && f.FueledAtUtc >= endOfDayUtc)
             .OrderBy(f => f.FueledAtUtc)
             .ThenBy(f => f.Odometer)
             .FirstOrDefaultAsync(cancellationToken);
 
-        return new OdometerTimelineBounds(lowerRecord?.Odometer, upperRecord?.Odometer);
+        IQueryable<MaintenanceRecord> maintQuery = dbContext.MaintenanceRecords
+            .AsNoTracking()
+            .Where(m => m.VehicleId == vehicleId);
+
+        if (excludeMaintenanceId.HasValue)
+        {
+            maintQuery = maintQuery.Where(m => m.Id != excludeMaintenanceId.Value);
+        }
+
+        MaintenanceRecord? lowerMaintenance = await maintQuery
+            .Where(m => m.PerformedOn < candidateDate)
+            .OrderByDescending(m => m.PerformedOn)
+            .ThenByDescending(m => m.Odometer)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        MaintenanceRecord? upperMaintenance = await maintQuery
+            .Where(m => m.PerformedOn > candidateDate)
+            .OrderBy(m => m.PerformedOn)
+            .ThenBy(m => m.Odometer)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        return new OdometerTimelineBounds(
+            MaxOdometer(lowerFueling?.Odometer, lowerMaintenance?.Odometer),
+            MinOdometer(upperFueling?.Odometer, upperMaintenance?.Odometer));
     }
 
     public async Task<Odometer?> GetHighestRecordedOdometerAsync(
@@ -150,19 +192,62 @@ internal sealed class OdometerTimelineService(ApplicationDbContext dbContext) : 
         Guid? excludeMaintenanceId = null,
         CancellationToken cancellationToken = default)
     {
-        IQueryable<FuelingRecord> query = dbContext.FuelingRecords
+        IQueryable<FuelingRecord> fuelingQuery = dbContext.FuelingRecords
             .AsNoTracking()
             .Where(f => f.VehicleId == vehicleId);
 
         if (excludeFuelingId.HasValue)
         {
-            query = query.Where(f => f.Id != excludeFuelingId.Value);
+            fuelingQuery = fuelingQuery.Where(f => f.Id != excludeFuelingId.Value);
         }
 
-        FuelingRecord? highestRecord = await query
+        FuelingRecord? highestFueling = await fuelingQuery
             .OrderByDescending(f => f.Odometer)
             .FirstOrDefaultAsync(cancellationToken);
 
-        return highestRecord?.Odometer;
+        IQueryable<MaintenanceRecord> maintQuery = dbContext.MaintenanceRecords
+            .AsNoTracking()
+            .Where(m => m.VehicleId == vehicleId);
+
+        if (excludeMaintenanceId.HasValue)
+        {
+            maintQuery = maintQuery.Where(m => m.Id != excludeMaintenanceId.Value);
+        }
+
+        MaintenanceRecord? highestMaintenance = await maintQuery
+            .OrderByDescending(m => m.Odometer)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        return MaxOdometer(highestFueling?.Odometer, highestMaintenance?.Odometer);
+    }
+
+    private static Odometer? MaxOdometer(Odometer? first, Odometer? second)
+    {
+        if (!first.HasValue)
+        {
+            return second;
+        }
+
+        if (!second.HasValue)
+        {
+            return first;
+        }
+
+        return first.Value >= second.Value ? first : second;
+    }
+
+    private static Odometer? MinOdometer(Odometer? first, Odometer? second)
+    {
+        if (!first.HasValue)
+        {
+            return second;
+        }
+
+        if (!second.HasValue)
+        {
+            return first;
+        }
+
+        return first.Value <= second.Value ? first : second;
     }
 }

@@ -1,5 +1,6 @@
 using GarageLogiq.Application.Abstractions.Data;
 using GarageLogiq.Domain.Fuelings;
+using GarageLogiq.Domain.Maintenance;
 using GarageLogiq.Domain.Users;
 using GarageLogiq.Domain.Vehicles;
 using Microsoft.EntityFrameworkCore;
@@ -26,6 +27,12 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
 
     /// <summary>Gets the fueling and EV charging records set.</summary>
     public DbSet<FuelingRecord> FuelingRecords => Set<FuelingRecord>();
+
+    /// <summary>Gets the maintenance and service records set.</summary>
+    public DbSet<MaintenanceRecord> MaintenanceRecords => Set<MaintenanceRecord>();
+
+    /// <summary>Gets the itemized maintenance parts and labor entries set.</summary>
+    public DbSet<MaintenanceItem> MaintenanceItems => Set<MaintenanceItem>();
 
     /// <inheritdoc />
     protected override void OnModelCreating(ModelBuilder modelBuilder)
