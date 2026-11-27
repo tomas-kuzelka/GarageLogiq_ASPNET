@@ -1,5 +1,6 @@
 using GarageLogiq.Domain.Common;
 using GarageLogiq.Domain.Maintenance;
+using GarageLogiq.Domain.Reminders;
 using GarageLogiq.Domain.Vehicles;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -72,6 +73,11 @@ internal sealed class MaintenanceRecordConfiguration : IEntityTypeConfiguration<
             .WithMany()
             .HasForeignKey(m => m.VehicleId)
             .OnDelete(DeleteBehavior.Cascade);
+
+        builder.HasOne<MaintenanceReminder>()
+            .WithMany()
+            .HasForeignKey(m => m.CompletedReminderId)
+            .OnDelete(DeleteBehavior.SetNull);
 
         builder.HasMany(m => m.Items)
             .WithOne()

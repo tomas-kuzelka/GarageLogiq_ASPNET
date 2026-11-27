@@ -1,6 +1,7 @@
 using GarageLogiq.Application.Abstractions.Data;
 using GarageLogiq.Domain.Fuelings;
 using GarageLogiq.Domain.Maintenance;
+using GarageLogiq.Domain.Reminders;
 using GarageLogiq.Domain.Users;
 using GarageLogiq.Domain.Vehicles;
 using Microsoft.EntityFrameworkCore;
@@ -33,6 +34,9 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
 
     /// <summary>Gets the itemized maintenance parts and labor entries set.</summary>
     public DbSet<MaintenanceItem> MaintenanceItems => Set<MaintenanceItem>();
+
+    /// <summary>Gets the scheduled one-time and recurring maintenance reminders set.</summary>
+    public DbSet<MaintenanceReminder> MaintenanceReminders => Set<MaintenanceReminder>();
 
     /// <inheritdoc />
     protected override void OnModelCreating(ModelBuilder modelBuilder)

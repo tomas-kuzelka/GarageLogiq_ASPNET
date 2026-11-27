@@ -90,6 +90,8 @@ public static class DependencyInjection
         services.AddScoped<IVehicleAccessService, VehicleAccessService>();
         services.AddScoped<IFuelingRepository, FuelingRepository>();
         services.AddScoped<IMaintenanceRepository, MaintenanceRepository>();
+        services.AddScoped<IReminderRepository, ReminderRepository>();
+        services.AddScoped<IVehicleStatsQueryService, VehicleStatsQueryService>();
         services.AddScoped<IOdometerTimelineService, OdometerTimelineService>();
 
         services.AddHealthChecks()

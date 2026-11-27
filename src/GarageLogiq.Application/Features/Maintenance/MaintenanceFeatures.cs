@@ -7,6 +7,7 @@ using GarageLogiq.Application.Common.Pagination;
 using GarageLogiq.Domain.Abstractions;
 using GarageLogiq.Domain.Common;
 using GarageLogiq.Domain.Maintenance;
+using GarageLogiq.Domain.Reminders;
 using GarageLogiq.Domain.Vehicles;
 
 namespace GarageLogiq.Application.Features.Maintenance;
@@ -203,6 +204,7 @@ internal sealed class RecordMaintenanceValidator : AbstractValidator<RecordMaint
 internal sealed class RecordMaintenanceCommandHandler(
     IVehicleAccessService vehicleAccessService,
     IMaintenanceRepository maintenanceRepository,
+    IReminderRepository reminderRepository,
     IOdometerTimelineService timelineService,
     TimeProvider timeProvider,
     IUnitOfWork unitOfWork) : ICommandHandler<RecordMaintenanceCommand, MaintenanceDetailResponse>
@@ -241,8 +243,30 @@ internal sealed class RecordMaintenanceCommandHandler(
             return Result.Failure<MaintenanceDetailResponse>(timelineCheck.Error);
         }
 
+        DateTimeOffset nowUtc = timeProvider.GetUtcNow();
+        DateOnly todayUtc = DateOnly.FromDateTime(nowUtc.UtcDateTime);
+
+        MaintenanceReminder? linkedReminder = null;
+        if (command.CompletedReminderId.HasValue)
+        {
+            linkedReminder = await reminderRepository.GetByIdAsync(
+                vehicle.Id,
+                command.CompletedReminderId.Value,
+                cancellationToken);
+
+            if (linkedReminder is null)
+            {
+                return Result.Failure<MaintenanceDetailResponse>(
+                    ReminderErrors.NotFound(command.CompletedReminderId.Value));
+            }
+
+            if (linkedReminder.IsCompleted)
+            {
+                return Result.Failure<MaintenanceDetailResponse>(ReminderErrors.AlreadyCompleted);
+            }
+        }
+
         MaintenanceCategory category = Enum.Parse<MaintenanceCategory>(command.Category, ignoreCase: true);
-        DateOnly todayUtc = DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
 
         List<MaintenanceItemDraft>? drafts = command.Items?
             .Select(i => new MaintenanceItemDraft(i.Name, i.OriginalAmount, i.PartNumber))
@@ -266,6 +290,24 @@ internal sealed class RecordMaintenanceCommandHandler(
         if (recordResult.IsFailure)
         {
             return Result.Failure<MaintenanceDetailResponse>(recordResult.Error);
+        }
+
+        if (linkedReminder is not null)
+        {
+            Result<MaintenanceReminder?> reminderCompletion = linkedReminder.Complete(
+                command.PerformedOn,
+                odometerResult.Value,
+                nowUtc);
+
+            if (reminderCompletion.IsFailure)
+            {
+                return Result.Failure<MaintenanceDetailResponse>(reminderCompletion.Error);
+            }
+
+            if (reminderCompletion.Value is not null)
+            {
+                reminderRepository.Add(reminderCompletion.Value);
+            }
         }
 
         MaintenanceRecord record = recordResult.Value;

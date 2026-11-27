@@ -254,6 +254,9 @@ namespace GarageLogiq.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_maintenance_records");
 
+                    b.HasIndex("CompletedReminderId")
+                        .HasDatabaseName("ix_maintenance_records_completed_reminder_id");
+
                     b.HasIndex("VehicleId", "Category")
                         .HasDatabaseName("ix_maintenance_records_vehicle_id_category");
 
@@ -261,6 +264,84 @@ namespace GarageLogiq.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_maintenance_records_vehicle_id_performed_on");
 
                     b.ToTable("maintenance_records", (string)null);
+                });
+
+            modelBuilder.Entity("GarageLogiq.Domain.Reminders.MaintenanceReminder", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("category");
+
+                    b.Property<int?>("CompletedAtOdometer")
+                        .HasColumnType("integer")
+                        .HasColumnName("completed_at_odometer_km");
+
+                    b.Property<DateTimeOffset?>("CompletedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("completed_at_utc");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<int?>("DueAtOdometer")
+                        .HasColumnType("integer")
+                        .HasColumnName("due_at_odometer_km");
+
+                    b.Property<DateOnly?>("DueOnDate")
+                        .HasColumnType("date")
+                        .HasColumnName("due_on_date");
+
+                    b.Property<int?>("IntervalKilometers")
+                        .HasColumnType("integer")
+                        .HasColumnName("interval_km");
+
+                    b.Property<int?>("IntervalMonths")
+                        .HasColumnType("integer")
+                        .HasColumnName("interval_months");
+
+                    b.Property<bool>("IsCompleted")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_completed");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("notes");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("title");
+
+                    b.Property<DateTimeOffset?>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at_utc");
+
+                    b.Property<Guid>("VehicleId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("vehicle_id");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_maintenance_reminders");
+
+                    b.HasIndex("VehicleId", "IsCompleted")
+                        .HasDatabaseName("ix_maintenance_reminders_vehicle_id_is_completed");
+
+                    b.ToTable("maintenance_reminders", (string)null);
                 });
 
             modelBuilder.Entity("GarageLogiq.Domain.Users.RefreshToken", b =>
@@ -544,12 +625,28 @@ namespace GarageLogiq.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("GarageLogiq.Domain.Maintenance.MaintenanceRecord", b =>
                 {
+                    b.HasOne("GarageLogiq.Domain.Reminders.MaintenanceReminder", null)
+                        .WithMany()
+                        .HasForeignKey("CompletedReminderId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_maintenance_records_maintenance_reminders_completed_reminde");
+
                     b.HasOne("GarageLogiq.Domain.Vehicles.Vehicle", null)
                         .WithMany()
                         .HasForeignKey("VehicleId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_maintenance_records_vehicles_vehicle_id");
+                });
+
+            modelBuilder.Entity("GarageLogiq.Domain.Reminders.MaintenanceReminder", b =>
+                {
+                    b.HasOne("GarageLogiq.Domain.Vehicles.Vehicle", null)
+                        .WithMany()
+                        .HasForeignKey("VehicleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_maintenance_reminders_vehicles_vehicle_id");
                 });
 
             modelBuilder.Entity("GarageLogiq.Domain.Users.RefreshToken", b =>
