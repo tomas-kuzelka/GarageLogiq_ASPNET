@@ -67,6 +67,9 @@ public sealed class IntegrationTestWebAppFactory : WebApplicationFactory<Program
     private DbConnection? _dbConnection;
     private Respawner? _respawner;
 
+    public string StorageRootPath { get; } =
+        Path.Combine(Path.GetTempPath(), $"garagelogiq-tests-{Guid.NewGuid():N}");
+
     public CapturingEmailSender EmailSender { get; } = new();
 
     public async Task InitializeAsync()
@@ -86,6 +89,13 @@ public sealed class IntegrationTestWebAppFactory : WebApplicationFactory<Program
     public async Task ResetDatabaseAsync()
     {
         EmailSender.Clear();
+
+        if (Directory.Exists(StorageRootPath))
+        {
+            Directory.Delete(StorageRootPath, recursive: true);
+        }
+
+        Directory.CreateDirectory(StorageRootPath);
 
         if (_dbConnection is null)
         {
@@ -110,6 +120,11 @@ public sealed class IntegrationTestWebAppFactory : WebApplicationFactory<Program
             await _dbConnection.DisposeAsync();
         }
 
+        if (Directory.Exists(StorageRootPath))
+        {
+            Directory.Delete(StorageRootPath, recursive: true);
+        }
+
         await base.DisposeAsync();
     }
 
@@ -121,6 +136,7 @@ public sealed class IntegrationTestWebAppFactory : WebApplicationFactory<Program
         builder.UseSetting("Database:SeedDevelopmentData", "false");
         builder.UseSetting("Auth:JwtSigningKey", TestJwtSigningKey);
         builder.UseSetting("RateLimiting:AuthPermitLimitPerMinute", "1000");
+        builder.UseSetting("Storage:RootPath", StorageRootPath);
 
         builder.ConfigureServices(services =>
         {

@@ -1,4 +1,5 @@
 using GarageLogiq.Domain.Abstractions;
+using GarageLogiq.Domain.Attachments;
 using GarageLogiq.Domain.Common;
 using GarageLogiq.Domain.Fuelings;
 using GarageLogiq.Domain.Maintenance;
@@ -293,6 +294,15 @@ public sealed class Vehicle : AggregateRoot<Guid>
     /// <param name="occurredOnUtc">The UTC timestamp of deletion.</param>
     public void NotifyMaintenanceRecordDeleted(Guid maintenanceRecordId, DateTimeOffset occurredOnUtc) =>
         RaiseDomainEvent(new MaintenanceRecordDeletedDomainEvent(maintenanceRecordId, Id, occurredOnUtc));
+
+    /// <summary>
+    /// Raises <see cref="AttachmentDeletedDomainEvent"/> on the aggregate root when an individual attachment is deleted.
+    /// </summary>
+    /// <param name="attachmentId">The deleted attachment identifier.</param>
+    /// <param name="storageKey">The physical storage key to clean up after commit.</param>
+    /// <param name="occurredOnUtc">The UTC timestamp of deletion.</param>
+    public void NotifyAttachmentDeleted(Guid attachmentId, string storageKey, DateTimeOffset occurredOnUtc) =>
+        RaiseDomainEvent(new AttachmentDeletedDomainEvent(attachmentId, Id, storageKey, occurredOnUtc));
 
     /// <summary>
     /// Determines whether the specified <paramref name="fuelType"/> is supported by this vehicle's primary or secondary powertrain.

@@ -23,6 +23,78 @@ namespace GarageLogiq.Infrastructure.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("GarageLogiq.Domain.Attachments.Attachment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("content_type");
+
+                    b.Property<Guid?>("FuelingRecordId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("fueling_record_id");
+
+                    b.Property<Guid?>("MaintenanceRecordId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("maintenance_record_id");
+
+                    b.Property<string>("OriginalFileName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("original_file_name");
+
+                    b.Property<string>("Sha256Checksum")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("sha256checksum");
+
+                    b.Property<long>("SizeBytes")
+                        .HasColumnType("bigint")
+                        .HasColumnName("size_bytes");
+
+                    b.Property<string>("StorageKey")
+                        .IsRequired()
+                        .HasMaxLength(260)
+                        .HasColumnType("character varying(260)")
+                        .HasColumnName("storage_key");
+
+                    b.Property<DateTimeOffset>("UploadedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("uploaded_at_utc");
+
+                    b.Property<Guid>("VehicleId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("vehicle_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_attachments");
+
+                    b.HasIndex("FuelingRecordId")
+                        .HasDatabaseName("ix_attachments_fueling_record_id");
+
+                    b.HasIndex("MaintenanceRecordId")
+                        .HasDatabaseName("ix_attachments_maintenance_record_id");
+
+                    b.HasIndex("StorageKey")
+                        .IsUnique()
+                        .HasDatabaseName("ix_attachments_storage_key");
+
+                    b.HasIndex("VehicleId")
+                        .HasDatabaseName("ix_attachments_vehicle_id");
+
+                    b.ToTable("attachments", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_attachments_single_parent", "(maintenance_record_id IS NOT NULL AND fueling_record_id IS NULL) OR (maintenance_record_id IS NULL AND fueling_record_id IS NOT NULL)");
+                        });
+                });
+
             modelBuilder.Entity("GarageLogiq.Domain.Fuelings.FuelingRecord", b =>
                 {
                     b.Property<Guid>("Id")
@@ -601,6 +673,28 @@ namespace GarageLogiq.Infrastructure.Persistence.Migrations
                         .HasFilter("vin IS NOT NULL");
 
                     b.ToTable("vehicles", (string)null);
+                });
+
+            modelBuilder.Entity("GarageLogiq.Domain.Attachments.Attachment", b =>
+                {
+                    b.HasOne("GarageLogiq.Domain.Fuelings.FuelingRecord", null)
+                        .WithMany()
+                        .HasForeignKey("FuelingRecordId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_attachments_fueling_records_fueling_record_id");
+
+                    b.HasOne("GarageLogiq.Domain.Maintenance.MaintenanceRecord", null)
+                        .WithMany()
+                        .HasForeignKey("MaintenanceRecordId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_attachments_maintenance_records_maintenance_record_id");
+
+                    b.HasOne("GarageLogiq.Domain.Vehicles.Vehicle", null)
+                        .WithMany()
+                        .HasForeignKey("VehicleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_attachments_vehicles_vehicle_id");
                 });
 
             modelBuilder.Entity("GarageLogiq.Domain.Fuelings.FuelingRecord", b =>

@@ -1,4 +1,5 @@
 using GarageLogiq.Application.Abstractions.Data;
+using GarageLogiq.Domain.Attachments;
 using GarageLogiq.Domain.Fuelings;
 using GarageLogiq.Domain.Maintenance;
 using GarageLogiq.Domain.Reminders;
@@ -37,6 +38,9 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
 
     /// <summary>Gets the scheduled one-time and recurring maintenance reminders set.</summary>
     public DbSet<MaintenanceReminder> MaintenanceReminders => Set<MaintenanceReminder>();
+
+    /// <summary>Gets the binary file attachment metadata records set.</summary>
+    public DbSet<Attachment> Attachments => Set<Attachment>();
 
     /// <inheritdoc />
     protected override void OnModelCreating(ModelBuilder modelBuilder)

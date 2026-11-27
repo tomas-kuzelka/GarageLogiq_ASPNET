@@ -4,6 +4,7 @@ using GarageLogiq.Application.Abstractions.Data;
 using GarageLogiq.Application.Abstractions.Messaging;
 using GarageLogiq.Application.Abstractions.Notifications;
 using GarageLogiq.Application.Abstractions.Repositories;
+using GarageLogiq.Application.Abstractions.Storage;
 using GarageLogiq.Infrastructure.Authentication;
 using GarageLogiq.Infrastructure.Authorization;
 using GarageLogiq.Infrastructure.Configuration;
@@ -12,6 +13,7 @@ using GarageLogiq.Infrastructure.Notifications;
 using GarageLogiq.Infrastructure.Persistence;
 using GarageLogiq.Infrastructure.Persistence.Interceptors;
 using GarageLogiq.Infrastructure.Persistence.Repositories;
+using GarageLogiq.Infrastructure.Storage;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -53,9 +55,15 @@ public static class DependencyInjection
             .ValidateDataAnnotations()
             .ValidateOnStart();
 
+        services.AddOptions<StorageOptions>()
+            .Bind(configuration.GetSection(StorageOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+
         services.AddSingleton<IAuthPolicySettings, AuthPolicySettingsAdapter>();
         services.AddSingleton<IPasswordHasher, PasswordHasher>();
         services.AddSingleton<ITokenProvider, TokenProvider>();
+        services.AddSingleton<IFileStorage, LocalDiskFileStorage>();
         services.AddScoped<IEmailSender, DevelopmentLogEmailSender>();
 
         services.AddScoped<IDomainEventDispatcher, DomainEventDispatcher>();
@@ -91,6 +99,7 @@ public static class DependencyInjection
         services.AddScoped<IFuelingRepository, FuelingRepository>();
         services.AddScoped<IMaintenanceRepository, MaintenanceRepository>();
         services.AddScoped<IReminderRepository, ReminderRepository>();
+        services.AddScoped<IAttachmentRepository, AttachmentRepository>();
         services.AddScoped<IVehicleStatsQueryService, VehicleStatsQueryService>();
         services.AddScoped<IOdometerTimelineService, OdometerTimelineService>();
 
