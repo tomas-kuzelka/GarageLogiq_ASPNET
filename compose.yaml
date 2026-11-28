@@ -1,0 +1,43 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: garagelogiq-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: garagelogiq_dev
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-admin}
+    ports:
+      - "5432:5432"
+    volumes:
+      - garagelogiq_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d garagelogiq_dev"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: garagelogiq-api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__Database: "Host=postgres;Port=5432;Database=garagelogiq_dev;Username=postgres;Password=${POSTGRES_PASSWORD:-admin}"
+      Auth__JwtSigningKey: "${JWT_SIGNING_KEY:-container-dev-jwt-hmac-sha256-signing-secret-key-2026!}"
+      Database__ApplyMigrationsOnStartup: "true"
+      Database__SeedDevelopmentData: "true"
+      Storage__RootPath: "/app/storage/attachments"
+    ports:
+      - "5180:8080"
+    volumes:
+      - garagelogiq_attachments:/app/storage/attachments
+
+volumes:
+  garagelogiq_pgdata:
+  garagelogiq_attachments:

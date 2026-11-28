@@ -1,0 +1,11 @@
+**/.git
+**/.vs
+**/.idea
+**/.vscode
+**/bin
+**/obj
+**/TestResults
+**/storage
+**/logs
+**/*.user
+**/*.suo

@@ -9,6 +9,7 @@ using GarageLogiq.Application.Abstractions.Authentication;
 using GarageLogiq.Domain.Users;
 using GarageLogiq.Infrastructure;
 using GarageLogiq.Infrastructure.Configuration;
+using GarageLogiq.Infrastructure.Persistence.Seeding;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Mvc;
@@ -120,6 +121,8 @@ app.UseAuthorization();
 
 if (app.Environment.IsDevelopment())
 {
+    await app.Services.InitializeDatabaseAsync();
+
     app.MapOpenApi();
     app.MapScalarApiReference(options =>
     {

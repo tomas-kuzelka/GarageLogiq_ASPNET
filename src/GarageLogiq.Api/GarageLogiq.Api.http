@@ -1,0 +1,157 @@
+@baseUrl = http://localhost:5180
+@accessToken = REPLACE_WITH_JWT_FROM_LOGIN
+@vehicleId = REPLACE_WITH_VEHICLE_GUID
+@maintenanceId = REPLACE_WITH_MAINTENANCE_GUID
+@reminderId = REPLACE_WITH_REMINDER_GUID
+
+### 1. Health - Liveness
+GET {{baseUrl}}/health/live
+Accept: application/json
+
+### 2. Health - PostgreSQL Readiness
+GET {{baseUrl}}/health/ready
+Accept: application/json
+
+### 3. OpenAPI v1 Specification
+GET {{baseUrl}}/openapi/v1.json
+Accept: application/json
+
+### 4. Auth - Login as Seeded Demo User
+# Seeded credentials in Development: demo@garagelogiq.cz / DemoPass123!
+POST {{baseUrl}}/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "email": "demo@garagelogiq.cz",
+  "password": "DemoPass123!"
+}
+
+### 5. Auth - Login as Seeded Administrator
+# Seeded credentials in Development: admin@garagelogiq.cz / AdminPass123!
+POST {{baseUrl}}/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@garagelogiq.cz",
+  "password": "AdminPass123!"
+}
+
+### 6. Auth - Register New Account (Confirmation token is printed to console log in Development)
+POST {{baseUrl}}/api/v1/auth/register
+Content-Type: application/json
+
+{
+  "email": "novy.ridic@garagelogiq.cz",
+  "password": "StrongPassword123",
+  "fullName": "Jan Novotný"
+}
+
+### 7. Users - Current Authenticated User Profile
+GET {{baseUrl}}/api/v1/users/me
+Authorization: Bearer {{accessToken}}
+
+### 8. Admin - List Registered Users (Requires Admin JWT)
+GET {{baseUrl}}/api/v1/admin/users?page=1&pageSize=20
+Authorization: Bearer {{accessToken}}
+
+### 9. Vehicles - List Garage Vehicles
+GET {{baseUrl}}/api/v1/vehicles?includeArchived=false
+Authorization: Bearer {{accessToken}}
+
+### 10. Vehicles - Create Dual-Fuel LPG Vehicle
+POST {{baseUrl}}/api/v1/vehicles
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "name": "Dacia Jogger TCe LPG",
+  "make": "Dacia",
+  "model": "Jogger 1.0 ECO-G",
+  "manufactureYear": 2024,
+  "primaryFuelType": "Petrol",
+  "secondaryFuelType": "Lpg",
+  "baseCurrency": "CZK",
+  "initialOdometerKm": 8500,
+  "licensePlate": "6AC 4455",
+  "vin": "UU1DJF00671234567",
+  "notes": "Tovární zástavba LPG"
+}
+
+### 11. Vehicles - Advance Odometer
+PATCH {{baseUrl}}/api/v1/vehicles/{{vehicleId}}/odometer
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "odometerKm": 47200
+}
+
+### 12. Fuelings - Log Foreign-Currency Refueling (EUR -> CZK)
+POST {{baseUrl}}/api/v1/vehicles/{{vehicleId}}/fuelings
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "fueledAtUtc": "2026-11-25T14:30:00Z",
+  "odometerKm": 47350,
+  "fuelType": "Diesel",
+  "quantity": 46.8,
+  "originalAmount": 79.56,
+  "originalCurrency": "EUR",
+  "baseAmount": 2012.87,
+  "isFullTank": true,
+  "missedPreviousFueling": false,
+  "stationName": "Shell Dresden",
+  "notes": "Plná nádrž při návratu ze služební cesty"
+}
+
+### 13. Fuelings - Paginated History & Full-to-Full Consumption
+GET {{baseUrl}}/api/v1/vehicles/{{vehicleId}}/fuelings?page=1&pageSize=20
+Authorization: Bearer {{accessToken}}
+
+### 14. Maintenance - Record Itemized Service
+POST {{baseUrl}}/api/v1/vehicles/{{vehicleId}}/maintenance
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "performedOn": "2026-11-26",
+  "odometerKm": 47400,
+  "category": "Brakes",
+  "title": "Výměna předních brzdových destiček a kapaliny",
+  "workshopName": "Auto Servis Praha",
+  "items": [
+    {
+      "name": "Přední brzdové destičky ATE Ceramic",
+      "originalAmount": 2390.00,
+      "partNumber": "13.0470-7294.2"
+    },
+    {
+      "name": "Brzdová kapalina ATE SL.6 DOT 4 (1L)",
+      "originalAmount": 340.00,
+      "partNumber": "03.9901-6402.2"
+    },
+    {
+      "name": "Práce mechanika + odvzdušnění",
+      "originalAmount": 1400.00
+    }
+  ]
+}
+
+### 15. Reminders - List Reminders Ordered by Urgency (Overdue -> DueSoon -> Upcoming)
+GET {{baseUrl}}/api/v1/vehicles/{{vehicleId}}/reminders?includeCompleted=false
+Authorization: Bearer {{accessToken}}
+
+### 16. Reminders - Complete Reminder & Auto-Schedule Next Recurring Cycle
+POST {{baseUrl}}/api/v1/vehicles/{{vehicleId}}/reminders/{{reminderId}}/complete
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "completedOnDate": "2026-11-26",
+  "completedAtOdometerKm": 47400
+}
+
+### 17. Statistics - Comprehensive Vehicle TCO, Cost/km & Consumption Breakdown
+GET {{baseUrl}}/api/v1/vehicles/{{vehicleId}}/stats
+Authorization: Bearer {{accessToken}}
