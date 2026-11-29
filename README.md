@@ -2,9 +2,16 @@
 
 **GarageLogiq** je ukázkový backendový projekt postavený na **.NET 10 LTS (ASP.NET Core Minimal APIs)** a **PostgreSQL**, navržený s maximálním důrazem na čistotu kódu, **Clean Architecture**, **Tactical Domain-Driven Design (DDD)**, moderní návrhové vzory a víceúrovňové automatizované testování.
 
-Podrobná projektová dokumentace:
+Podrobná projektová dokumentace a Mermaid diagramy ([rozcestník `./docs/README.md`](./docs/README.md)):
 - [Architektonický návrh a postup vývoje](./docs/architecture_and_roadmap.md)
+- [Systémová architektura, C4 kontext, nasazení a testovací pyramida](./docs/system_architecture_diagram.md)
 - [Use Case diagram a katalog případů užití](./docs/use_case_diagram.md)
+- [Databázový ER diagram (PostgreSQL schéma)](./docs/database_er_diagram.md)
+- [Třídní diagramy domény, Result Patternu a CQRS pipeline](./docs/class_diagrams.md)
+- [Stavové diagramy entit (User, RefreshToken, Vehicle, Reminder)](./docs/state_diagrams.md)
+- [Sekvenční diagramy klíčových aplikačních toků](./docs/sequence_diagrams.md)
+- [Vývojové diagramy doménových algoritmů a HTTP pipeline](./docs/algorithm_flowcharts.md)
+- [Git workflow, historie fází a CI/CD Quality Gate](./docs/git_workflow_diagram.md)
 
 ---
 

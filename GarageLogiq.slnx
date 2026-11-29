@@ -12,7 +12,15 @@
     <File Path="src/GarageLogiq.Api/GarageLogiq.Api.http" />
   </Folder>
   <Folder Name="/docs/">
+    <File Path="docs/README.md" />
+    <File Path="docs/algorithm_flowcharts.md" />
     <File Path="docs/architecture_and_roadmap.md" />
+    <File Path="docs/class_diagrams.md" />
+    <File Path="docs/database_er_diagram.md" />
+    <File Path="docs/git_workflow_diagram.md" />
+    <File Path="docs/sequence_diagrams.md" />
+    <File Path="docs/state_diagrams.md" />
+    <File Path="docs/system_architecture_diagram.md" />
     <File Path="docs/use_case_diagram.md" />
   </Folder>
   <Folder Name="/src/">
